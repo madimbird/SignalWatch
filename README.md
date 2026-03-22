@@ -4,7 +4,8 @@
 
 It is the kind of internal tool a quant desk or risk team might use to flag unusual short-horizon price behavior across a configurable watchlist.
 
-![SignalWatch](docs\Screenshot.png)
+![SignalWatch dashboard](docs/Screenshot.png)
+
 ## Why it exists
 
 - Demonstrates a **clean streaming pipeline**: server-driven events, not polling the UI for prices.
@@ -102,8 +103,30 @@ signalwatch/
 │   ├── src/
 │   ├── package.json
 │   └── package-lock.json
+├── docs/
 ├── README.md
 └── .gitignore
+```
+
+## Push to GitHub
+
+1. Create a new empty repository on [GitHub](https://github.com/new) (no README or `.gitignore`, since this repo already has them). Name it e.g. `signalwatch`.
+
+2. In a terminal from this project folder:
+
+```bash
+cd signalwatch
+git remote add origin https://github.com/YOUR_USERNAME/signalwatch.git
+git push -u origin main
+```
+
+Use SSH instead if you prefer: `git@github.com:YOUR_USERNAME/signalwatch.git`.
+
+If you use the [GitHub CLI](https://cli.github.com/) (`gh auth login` first):
+
+```bash
+cd signalwatch
+gh repo create signalwatch --private --source=. --remote=origin --push
 ```
 
 ## Production notes

@@ -6,30 +6,32 @@ It is the kind of internal tool a quant desk or risk team might use to flag unus
 
 ![SignalWatch dashboard](docs/Screenshot.png)
 
-## Why it exists
+## What this demonstrates
 
-- Demonstrates a **clean streaming pipeline**: server-driven events, not polling the UI for prices.
-- Shows **signal logic** that is testable in isolation from I/O.
-- Keeps **operational knobs** (thresholds, window size, data source) in configuration rather than code.
+- **Streaming pipeline design** — server-driven events over WebSockets, not UI polling
+- **Signal logic in isolation** — statistical detector is fully testable without I/O
+- **Full-stack integration** — FastAPI backend with a React + Vite frontend, proxied in dev
+- **Operational configurability** — thresholds, window sizes, and data source are environment variables, not hardcoded values
+- **Production-awareness** — test routes are gated behind an env flag; CORS origins are configurable
 
 ## Architecture
 
 | Layer | Responsibility |
 |--------|----------------|
-| **FastAPI** (`backend/signalwatch_api/main.py`) | REST (`/api/health`, `/api/watchlist`), WebSocket (`/ws`), CORS, app lifespan. |
-| **RollingPriceStore** | Thread-safe deque per symbol; fixed-length history for statistics. |
-| **AnomalyDetector** | Pure functions / class: z-score on log returns, `volatility_multiplier × σ_returns`, Bollinger touch. |
-| **MarketEngine** | Simulated geometric random walk (with occasional jumps) or Yahoo quote polling via `httpx`; broadcasts JSON envelopes. |
-| **ConnectionManager** | Fan-out to WebSockets with per-client error isolation (bad clients do not take down the hub). |
-| **React + Vite** | Watchlist, Recharts price panel, animated alert feed; dev proxy to the API. |
+| **FastAPI** (`backend/signalwatch_api/main.py`) | REST (`/api/health`, `/api/watchlist`), WebSocket (`/ws`), CORS, app lifespan |
+| **RollingPriceStore** | Thread-safe deque per symbol; fixed-length history for statistics |
+| **AnomalyDetector** | Pure functions / class: z-score on log returns, `volatility_multiplier × σ_returns`, Bollinger touch |
+| **MarketEngine** | Simulated geometric random walk (with occasional jumps) or Yahoo quote polling via `httpx`; broadcasts JSON envelopes |
+| **ConnectionManager** | Fan-out to WebSockets with per-client error isolation (bad clients do not take down the hub) |
+| **React + Vite** | Watchlist, Recharts price panel, animated alert feed; dev proxy to the API |
 
 ### Design decisions
 
-1. **WebSockets over SSE** — Bidirectional channel is reserved for future client commands (e.g. subscribe subsets); heartbeats keep some proxies from closing idle connections.
+1. **WebSockets over SSE** — Bidirectional channel reserved for future client commands (e.g. subscribe subsets); heartbeats keep proxies from closing idle connections.
 2. **In-memory store** — Simplest correct model for a single-node demo; horizontal scale would need Redis/Kafka and shared detector input.
 3. **Simulated default feed** — Works offline and in CI; `SIGNALWATCH_DATA_SOURCE=yahoo` enables real quotes (unofficial Yahoo endpoint; may rate-limit or change).
 4. **Typed envelopes** — Every WS message has a `type` field so the UI and tests stay explicit.
-5. **Test route gate** — `POST /__test/tick` exists only when `SIGNALWATCH_ENABLE_TEST_ROUTES=true`, supporting an integration test without leaving a hole in production defaults.
+5. **Test route gate** — `POST /__test/tick` exists only when `SIGNALWATCH_ENABLE_TEST_ROUTES=true`, supporting integration tests without leaving a hole in production.
 
 ## Prerequisites
 
@@ -43,10 +45,19 @@ It is the kind of internal tool a quant desk or risk team might use to flag unus
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Unix: source .venv/bin/activate
+
+# Windows:
+.venv\Scripts\activate
+# Unix/macOS:
+source .venv/bin/activate
+
 pip install -r requirements.txt
-copy .env.example .env   # optional; defaults work for local dev
+
+# Windows:
+copy .env.example .env
+# Unix/macOS:
+cp .env.example .env
+
 uvicorn signalwatch_api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -108,27 +119,6 @@ signalwatch/
 └── .gitignore
 ```
 
-## Push to GitHub
-
-1. Create a new empty repository on [GitHub](https://github.com/new) (no README or `.gitignore`, since this repo already has them). Name it e.g. `signalwatch`.
-
-2. In a terminal from this project folder:
-
-```bash
-cd signalwatch
-git remote add origin https://github.com/YOUR_USERNAME/signalwatch.git
-git push -u origin main
-```
-
-Use SSH instead if you prefer: `git@github.com:YOUR_USERNAME/signalwatch.git`.
-
-If you use the [GitHub CLI](https://cli.github.com/) (`gh auth login` first):
-
-```bash
-cd signalwatch
-gh repo create signalwatch --private --source=. --remote=origin --push
-```
-
 ## Production notes
 
 - Run Uvicorn behind a reverse proxy with TLS; set `SIGNALWATCH_CORS_ORIGINS` to your deployed UI origin only.
@@ -137,5 +127,4 @@ gh repo create signalwatch --private --source=. --remote=origin --push
 
 ## License
 
-MIT (or replace with your preferred license for your portfolio).
-"# SignalWatch" 
+MIT
